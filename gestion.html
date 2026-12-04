@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
+<title>Fidélité — Gestion</title>
+<style>
+  :root {
+    --fond: #f4f6f9; --carte: #ffffff; --texte: #1b2333; --doux: #6b7486; --tres-doux: #9aa1ae;
+    --accent: #0b6bcb; --accent-clair: #e7f1fb; --ok: #1f8a4c; --ok-clair: #e6f4ec;
+    --erreur: #c0392b; --bord: #e2e6ee; --grille: #edf0f5; --or: #b7791f; --or-clair: #fdf6e7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+         background: var(--fond); color: var(--texte); font-size: 15px; }
+  header { background: var(--texte); color: #fff; padding: 14px 20px 0; }
+  .haut { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+  header .petit { font-size: 12px; opacity: .7; }
+  header .reg { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.4);
+                border-radius: 8px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
+  nav { display: flex; gap: 4px; margin-top: 12px; }
+  nav button { background: transparent; color: rgba(255,255,255,.7); border: 0; border-bottom: 3px solid transparent;
+               padding: 10px 16px; font-size: 15px; font-weight: 600; cursor: pointer; }
+  nav button.actif { color: #fff; border-bottom-color: #fff; }
+  main { max-width: 1000px; margin: 0 auto; padding: 20px 16px 40px; }
+  .etroit { max-width: 640px; margin: 0 auto; }
+  .bloc { background: var(--carte); border: 1px solid var(--bord); border-radius: 14px;
+          padding: 18px; margin-bottom: 16px; }
+  h2 { font-size: 16px; margin: 0 0 4px; }
+  .sous-titre { font-size: 13px; color: var(--doux); margin: 0 0 14px; }
+  label { display: block; font-size: 14px; color: var(--doux); margin: 12px 0 6px; }
+  label:first-child { margin-top: 0; }
+  input { width: 100%; padding: 12px 14px; font-size: 16px; border: 1px solid var(--bord);
+          border-radius: 10px; background: #fff; color: var(--texte); }
+  input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  .ligne { display: flex; gap: 10px; }
+  .ligne input { flex: 1; }
+  .btn { background: var(--accent); color: #fff; border: 0; border-radius: 10px;
+         padding: 12px 18px; font-size: 16px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .btn:disabled { opacity: .6; cursor: wait; }
+  .btn.large { width: 100%; padding: 14px; font-size: 17px; }
+  .btn.or { background: var(--or); }
+  .btn.confirmer { background: var(--ok); }
+  .btn.secondaire { background: transparent; color: var(--doux); border: 1px solid var(--bord); }
+  .aide { font-size: 13px; color: var(--doux); margin-top: 8px; }
+  .message { padding: 14px 16px; border-radius: 10px; font-size: 15px; margin-bottom: 16px; }
+  .message.erreur { background: #fdecea; color: var(--erreur); }
+  .message.info { background: var(--accent-clair); color: var(--accent); }
+  .message.succes { background: var(--ok-clair); color: var(--ok); font-weight: 600; }
+  .cache { display: none !important; }
+
+  /* Caisse */
+  .points { text-align: center; padding: 8px 0 4px; }
+  .points .valeur { font-size: 52px; font-weight: 700; color: var(--accent); line-height: 1.1; }
+  .points .unite { font-size: 15px; color: var(--doux); }
+  .progression { margin: 18px 0 6px; }
+  .barre { height: 14px; background: var(--fond); border-radius: 10px; overflow: hidden; }
+  .barre div { height: 100%; background: var(--accent); border-radius: 10px; transition: width .4s; }
+  .barre.pleine div { background: var(--ok); }
+  .progression p { margin: 8px 0 0; font-size: 14px; color: var(--doux); text-align: center; }
+  .cadeau { background: var(--or-clair); border: 1px solid #f0d9a8; border-radius: 12px;
+            padding: 16px; margin-top: 16px; text-align: center; }
+  .cadeau .titre { font-size: 17px; font-weight: 700; color: var(--or); margin-bottom: 4px; }
+  .cadeau .texte { font-size: 15px; margin-bottom: 14px; }
+  .cadeau .boutons { display: flex; gap: 10px; }
+  .cadeau .boutons .btn { flex: 1; }
+  .infos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .infos div { background: var(--fond); border-radius: 10px; padding: 10px 12px; }
+  .infos span { display: block; font-size: 12px; color: var(--doux); }
+  .infos strong { font-size: 15px; word-break: break-all; }
+  .element { display: flex; justify-content: space-between; align-items: center; gap: 10px;
+             padding: 12px 0; border-top: 1px solid var(--bord); }
+  .element:first-of-type { border-top: 0; }
+  .element .ref { font-family: Consolas, monospace; font-size: 13px; color: var(--doux); word-break: break-all; }
+  .element .date { font-size: 13px; color: var(--doux); }
+  .element .droite { text-align: right; white-space: nowrap; }
+  .element .droite strong { display: block; }
+  .badge { font-size: 12px; padding: 2px 8px; border-radius: 20px; display: inline-block; margin-top: 2px; }
+  .badge.credite { background: var(--ok-clair); color: var(--ok); }
+  .badge.autre { background: #fdf3e2; color: #a86400; }
+  .moins { color: var(--or); font-weight: 600; }
+
+  /* Tableau de bord */
+  .tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .tuile { background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; padding: 16px; }
+  .tuile .titre { font-size: 13px; color: var(--doux); }
+  .tuile .valeur { font-size: 28px; font-weight: 700; margin-top: 6px; letter-spacing: -.5px; }
+  .tuile .detail { font-size: 12px; color: var(--doux); margin-top: 4px; }
+  .alertes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .alerte { border-radius: 14px; padding: 16px; display: flex; gap: 12px; align-items: center; }
+  .alerte .icone { font-size: 26px; }
+  .alerte .nombre { font-size: 22px; font-weight: 700; }
+  .alerte .texte { font-size: 13px; }
+  .alerte.or { background: var(--or-clair); border: 1px solid #f0d9a8; }
+  .alerte.or .nombre { color: var(--or); }
+  .alerte.bleu { background: var(--accent-clair); border: 1px solid #c9def5; }
+  .alerte.bleu .nombre { color: var(--accent); }
+  .graphique { position: relative; }
+  .graphique svg { width: 100%; height: 240px; display: block; overflow: visible; }
+  .bulle { position: absolute; pointer-events: none; background: var(--texte); color: #fff;
+           font-size: 13px; padding: 8px 10px; border-radius: 8px; white-space: nowrap;
+           transform: translate(-50%, -110%); opacity: 0; transition: opacity .1s; }
+  .bulle strong { display: block; font-size: 14px; }
+  .lien { background: none; border: 0; color: var(--accent); cursor: pointer; font-size: 13px; padding: 0; margin-top: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-size: 12px; color: var(--doux); font-weight: 600;
+       padding: 8px 6px; border-bottom: 1px solid var(--bord); }
+  td { padding: 10px 6px; border-bottom: 1px solid var(--grille); }
+  td.nombre, th.nombre { text-align: right; font-variant-numeric: tabular-nums; }
+  .mono { font-family: Consolas, monospace; font-size: 12px; color: var(--doux); }
+  .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .deux { grid-template-columns: 1fr; } }
+  .barre-outils { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .maj { font-size: 12px; color: var(--doux); }
+</style>
+</head>
+<body translate="no">
+<header>
+  <div class="haut">
+    <div>
+      <div class="petit">Programme de fidélité</div>
+      <h1 id="titre">Gestion</h1>
+    </div>
+    <button class="reg" id="btnReglages" type="button">⚙ Réglages</button>
+  </div>
+  <nav>
+    <button id="ongletCaisse" class="actif" type="button">🧾 Caisse</button>
+    <button id="ongletBord" type="button">📊 Tableau de bord</button>
+  </nav>
+</header>
+
+<main>
+  <!-- Réglages : une seule fois par appareil -->
+  <section id="reglages" class="bloc etroit cache">
+    <label for="projet">Adresse du projet Supabase</label>
+    <input id="projet" type="url" autocomplete="off" value="https://tvzyoujehrigdpukzona.supabase.co">
+    <label for="commerce">Identifiant du commerce</label>
+    <input id="commerce" type="text" autocomplete="off" value="d326885a-b75d-4f9b-b07a-6ba16de2ea04">
+    <label for="secret">Mot de passe (patron ou caissier)</label>
+    <input id="secret" type="password" autocomplete="off">
+    <p class="aide">Mot de passe du patron : accès à la caisse et au tableau de bord.
+       Mot de passe du caissier : accès à la caisse uniquement.
+       Ces réglages restent sur cet appareil.</p>
+    <button id="btnEnregistrer" class="btn" type="button">Enregistrer</button>
+  </section>
+
+  <div id="annonce"></div>
+
+  <!-- ONGLET CAISSE -->
+  <div id="vueCaisse" class="etroit">
+    <section class="bloc">
+      <form id="formRecherche" class="ligne">
+        <input id="recherche" type="search" placeholder="ID de transaction ou numéro" autocomplete="off" required>
+        <button id="btnChercher" class="btn" type="submit">Chercher</button>
+      </form>
+      <p class="aide">Exemples : T_CVOFLKHCBDN6VRCO ou 07 00 00 00 01</p>
+    </section>
+    <div id="resultat"></div>
+  </div>
+
+  <!-- ONGLET TABLEAU DE BORD -->
+  <div id="vueBord" class="cache">
+    <div class="barre-outils">
+      <span class="maj" id="maj"></span>
+      <button class="btn secondaire" id="btnActualiser" type="button">↻ Actualiser</button>
+    </div>
+    <div id="bord"></div>
+  </div>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const CHAMPS = ["projet", "commerce", "secret"];
+  const lire = (c) => { try { return localStorage.getItem("hkg_" + c); } catch { return null; } };
+  const ecrire = (c, v) => { try { localStorage.setItem("hkg_" + c, v); } catch {} };
+  let clientActuel = null;
+  let bordCharge = false;
+
+  const fcfa = (n) => Number(n).toLocaleString("fr-FR") + " F";
+  const nb = (n) => Number(n).toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+  const pluriel = (n) => (Math.abs(n) >= 2 ? "points" : "point");
+  const dateHeure = (d) => new Date(d).toLocaleString("fr-FR", { timeZone: "Africa/Abidjan",
+    day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const dateCourte = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("fr-FR", { timeZone: "UTC", day: "2-digit", month: "short" });
+  const echapper = (t) => String(t ?? "").replace(/[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function annoncer(texte, type) {
+    $("annonce").innerHTML = texte ? `<div class="message ${type} ${$("vueCaisse").classList.contains("cache") ? "" : "etroit"}">${echapper(texte)}</div>` : "";
+  }
+
+  // ---------- Réglages ----------
+  CHAMPS.forEach((c) => { const v = lire(c); if (v) $(c).value = v; });
+  if (!$("secret").value) $("reglages").classList.remove("cache");
+  $("btnReglages").onclick = () => $("reglages").classList.toggle("cache");
+  $("btnEnregistrer").onclick = () => {
+    CHAMPS.forEach((c) => ecrire(c, $(c).value.trim().replace(/\/+$/, "")));
+    $("reglages").classList.add("cache");
+    bordCharge = false;
+    annoncer("Réglages enregistrés.", "info");
+    if (!$("vueBord").classList.contains("cache")) chargerBord();
+  };
+
+  // ---------- Onglets ----------
+  function ouvrir(onglet) {
+    const caisse = onglet === "caisse";
+    $("vueCaisse").classList.toggle("cache", !caisse);
+    $("vueBord").classList.toggle("cache", caisse);
+    $("ongletCaisse").classList.toggle("actif", caisse);
+    $("ongletBord").classList.toggle("actif", !caisse);
+    annoncer("", "");
+    if (!caisse && !bordCharge) chargerBord();
+  }
+  $("ongletCaisse").onclick = () => ouvrir("caisse");
+  $("ongletBord").onclick = () => ouvrir("bord");
+  $("btnActualiser").onclick = () => chargerBord();
+
+  // ---------- Appel au serveur ----------
+  async function appeler(fonction, corps) {
+    const projet = $("projet").value.trim().replace(/\/+$/, "");
+    const commerce = $("commerce").value.trim();
+    const secret = $("secret").value.trim();
+    if (!projet || !commerce || !secret) {
+      $("reglages").classList.remove("cache");
+      throw new Error("Entrez d'abord votre mot de passe dans les réglages.");
+    }
+    const url = `${projet}/functions/v1/${fonction}`;
+    let rep;
+    try {
+      rep = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-hk-secret": secret },
+        body: JSON.stringify({ commerce_id: commerce, ...corps }),
+      });
+    } catch {
+      throw new Error("Impossible de joindre le serveur. Vérifiez la connexion Internet. (" + url + ")");
+    }
+    const r = await rep.json().catch(() => ({}));
+    if (rep.status === 401) {
+      const e = new Error(fonction === "tableau-de-bord"
+        ? "Le tableau de bord est réservé au patron. Ce mot de passe donne accès à la caisse uniquement."
+        : "Mot de passe incorrect. Vérifiez les réglages.");
+      e.code = 401; throw e;
+    }
+    if (!rep.ok) throw new Error(r.erreur || `Erreur du serveur (${rep.status}).`);
+    return r;
+  }
+
+  // ---------- CAISSE ----------
+  $("formRecherche").onsubmit = async (e) => {
+    e.preventDefault();
+    $("btnChercher").disabled = true;
+    annoncer("Recherche en cours…", "info");
+    $("resultat").innerHTML = "";
+    try {
+      const r = await appeler("recherche-du-client", { recherche: $("recherche").value.trim() });
+      annoncer("", "");
+      if (!r.trouve) annoncer(r.message || "Aucun client trouvé.", "info");
+      else afficherClient(r);
+    } catch (err) {
+      annoncer(err.message, "erreur");
+    } finally {
+      $("btnChercher").disabled = false;
+    }
+  };
+
+  function afficherClient(r) {
+    clientActuel = r;
+    const pourcentage = Math.min(100, (r.solde_points / r.seuil_points) * 100);
+    const manque = Math.max(0, r.seuil_points - r.solde_points);
+    const blocCadeau = r.recompense_disponible ? `
+      <div class="cadeau">
+        <div class="titre">🎁 Récompense disponible</div>
+        <div class="texte">${echapper(r.recompense)}</div>
+        <div id="zoneBouton">
+          <button class="btn or large" type="button" onclick="demanderConfirmation()">
+            Donner la récompense (−${nb(r.seuil_points)} points)</button>
+        </div>
+      </div>` : "";
+    const lignesPaiements = (r.paiements || []).map((p) => `
+      <div class="element">
+        <div><div class="ref">${echapper(p.id_transaction)}</div><div class="date">${dateHeure(p.date)}</div></div>
+        <div class="droite"><strong>${fcfa(p.montant_fcfa)}</strong>+${nb(p.points)} pt
+          <div><span class="badge ${p.statut === "credite" ? "credite" : "autre"}">
+          ${p.statut === "credite" ? "Crédité" : echapper(p.statut)}</span></div></div>
+      </div>`).join("");
+    const lignesRecompenses = (r.recompenses || []).map((x) => `
+      <div class="element">
+        <div><div>${echapper(x.recompense)}</div><div class="date">${dateHeure(x.date)}</div></div>
+        <div class="droite moins">−${nb(x.points_utilises)} pt</div>
+      </div>`).join("");
+
+    $("resultat").innerHTML = `
+      <section class="bloc">
+        <div class="points">
+          <div class="valeur">${nb(r.solde_points)}</div>
+          <div class="unite">${pluriel(r.solde_points)} ${Math.abs(r.solde_points) >= 2 ? "disponibles" : "disponible"}</div>
+        </div>
+        <div class="progression">
+          <div class="barre ${r.recompense_disponible ? "pleine" : ""}"><div style="width:${pourcentage}%"></div></div>
+          <p>${r.recompense_disponible ? "Objectif atteint !"
+              : `Encore ${nb(manque)} ${pluriel(manque)} avant la récompense (objectif : ${nb(r.seuil_points)})`}</p>
+        </div>
+        ${blocCadeau}
+        <div class="infos">
+          <div><span>Téléphone</span><strong>${echapper(r.telephone)}</strong></div>
+          <div><span>Total payé</span><strong>${fcfa(r.total_paye_fcfa)}</strong></div>
+          <div><span>Points gagnés</span><strong>${nb(r.points_gagnes)}</strong></div>
+          <div><span>Points utilisés</span><strong>${nb(r.points_utilises)}</strong></div>
+          <div><span>Carte créée le</span><strong>${dateHeure(r.carte_creee_le)}</strong></div>
+          <div><span>Paiements</span><strong>${(r.paiements || []).length}</strong></div>
+        </div>
+      </section>
+      ${lignesRecompenses ? `<section class="bloc"><h2>Récompenses reçues</h2>${lignesRecompenses}</section>` : ""}
+      <section class="bloc"><h2>Historique des paiements</h2>
+        ${lignesPaiements || '<p class="aide">Aucun paiement.</p>'}</section>`;
+  }
+
+  function demanderConfirmation() {
+    $("zoneBouton").innerHTML = `
+      <p class="texte"><strong>Confirmer :</strong> le client reçoit sa récompense maintenant ?</p>
+      <div class="boutons">
+        <button class="btn secondaire" type="button" onclick="afficherClient(clientActuel)">Annuler</button>
+        <button id="btnConfirmer" class="btn confirmer" type="button" onclick="donnerRecompense()">Oui, confirmer</button>
+      </div>`;
+  }
+
+  async function donnerRecompense() {
+    $("btnConfirmer").disabled = true;
+    try {
+      const r = await appeler("recherche-du-client", { action: "utiliser_recompense", telephone: clientActuel.telephone });
+      if (!r.ok) annoncer(r.message || "Récompense refusée.", "erreur");
+      else annoncer(`✅ Récompense donnée : ${r.recompense}. Il reste ${nb(r.solde_points)} ${pluriel(r.solde_points)}.`, "succes");
+      bordCharge = false;
+      afficherClient(await appeler("recherche-du-client", { recherche: clientActuel.telephone }));
+    } catch (e) {
+      annoncer(e.message, "erreur");
+      afficherClient(clientActuel);
+    }
+  }
+
+  // ---------- TABLEAU DE BORD ----------
+  async function chargerBord() {
+    $("bord").innerHTML = "";
+    annoncer("Chargement du tableau de bord…", "info");
+    try {
+      const s = await appeler("tableau-de-bord", {});
+      annoncer("", "");
+      afficherBord(s);
+      bordCharge = true;
+    } catch (e) {
+      annoncer(e.message, e.code === 401 ? "info" : "erreur");
+    }
+  }
+
+  function afficherBord(s) {
+    $("titre").textContent = s.commerce;
+    $("maj").textContent = "Mis à jour : " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    const tauxFideles = s.nb_clients ? Math.round((s.clients_fideles / s.nb_clients) * 100) : 0;
+    const total30 = s.par_jour.reduce((a, j) => a + j.montant_fcfa, 0);
+
+    $("bord").innerHTML = `
+      <div class="tuiles">
+        <div class="tuile"><div class="titre">Clients fidélité</div><div class="valeur">${nb(s.nb_clients)}</div>
+          <div class="detail">+${nb(s.nouveaux_clients_30j)} ces 30 derniers jours</div></div>
+        <div class="tuile"><div class="titre">Clients qui reviennent</div><div class="valeur">${tauxFideles} %</div>
+          <div class="detail">${nb(s.clients_fideles)} clients avec 2 paiements ou plus</div></div>
+        <div class="tuile"><div class="titre">Total encaissé</div><div class="valeur">${fcfa(s.total_encaisse_fcfa)}</div>
+          <div class="detail">${nb(s.nb_paiements)} paiements</div></div>
+        <div class="tuile"><div class="titre">Panier moyen</div><div class="valeur">${fcfa(s.panier_moyen_fcfa)}</div>
+          <div class="detail">par paiement</div></div>
+        <div class="tuile"><div class="titre">Points distribués</div><div class="valeur">${nb(s.points_distribues)}</div>
+          <div class="detail">${nb(s.nb_recompenses)} récompenses données</div></div>
+      </div>
+      <div class="alertes">
+        <div class="alerte or"><div class="icone">🎁</div><div><div class="nombre">${nb(s.clients_recompense_dispo)}</div>
+          <div class="texte">client(s) ont droit à leur récompense (${nb(s.seuil_points)} points)</div></div></div>
+        <div class="alerte bleu"><div class="icone">🔥</div><div><div class="nombre">${nb(s.clients_proches)}</div>
+          <div class="texte">client(s) presque arrivés (80 points ou plus) : bons clients à relancer</div></div></div>
+      </div>
+      <section class="bloc">
+        <h2>Encaissements des 30 derniers jours</h2>
+        <p class="sous-titre">${fcfa(total30)} au total sur la période</p>
+        <div class="graphique" id="graphique"></div>
+        <button class="lien" type="button" id="btnTableau">Voir les chiffres jour par jour</button>
+        <div id="tableauJours" class="cache"></div>
+      </section>
+      <div class="deux">
+        <section class="bloc"><h2>Top 10 clients</h2><p class="sous-titre">Classés par montant total payé</p>
+          ${tableClients(s.top_clients)}</section>
+        <section class="bloc"><h2>Derniers paiements</h2><p class="sous-titre">Les 20 plus récents</p>
+          ${tablePaiements(s.derniers_paiements)}</section>
+      </div>`;
+
+    dessinerGraphique(s.par_jour);
+    $("btnTableau").onclick = () => {
+      const t = $("tableauJours");
+      if (!t.innerHTML) t.innerHTML = `<table style="margin-top:10px"><thead><tr><th>Jour</th>
+        <th class="nombre">Paiements</th><th class="nombre">Montant</th></tr></thead><tbody>
+        ${[...s.par_jour].reverse().map((j) => `<tr><td>${dateCourte(j.jour)}</td>
+        <td class="nombre">${nb(j.nb)}</td><td class="nombre">${fcfa(j.montant_fcfa)}</td></tr>`).join("")}
+        </tbody></table>`;
+      t.classList.toggle("cache");
+      $("btnTableau").textContent = t.classList.contains("cache") ? "Voir les chiffres jour par jour" : "Masquer les chiffres";
+    };
+  }
+
+  function tableClients(liste) {
+    if (!liste.length) return '<p class="aide">Aucun client pour l\'instant.</p>';
+    return `<table><thead><tr><th>Téléphone</th><th class="nombre">Paiements</th>
+      <th class="nombre">Total payé</th><th class="nombre">Points</th></tr></thead><tbody>
+      ${liste.map((c) => `<tr><td>${echapper(c.telephone)}</td><td class="nombre">${nb(c.nb_paiements)}</td>
+      <td class="nombre">${fcfa(c.total_paye_fcfa)}</td><td class="nombre">${nb(c.solde_points)}</td></tr>`).join("")}
+      </tbody></table>`;
+  }
+
+  function tablePaiements(liste) {
+    if (!liste.length) return '<p class="aide">Aucun paiement pour l\'instant.</p>';
+    return `<table><thead><tr><th>Date</th><th>Client</th><th class="nombre">Montant</th></tr></thead><tbody>
+      ${liste.map((p) => `<tr><td>${dateHeure(p.date)}<div class="mono">${echapper(p.id_transaction)}</div></td>
+      <td>${echapper(p.telephone)}</td><td class="nombre">${fcfa(p.montant_fcfa)}</td></tr>`).join("")}
+      </tbody></table>`;
+  }
+
+  function dessinerGraphique(jours) {
+    const zone = $("graphique");
+    const L = 900, H = 240, G = 56, D = 8, Hh = 12, B = 28;
+    const largeur = L - G - D, hauteur = H - Hh - B;
+    const max = Math.max(...jours.map((j) => j.montant_fcfa), 1);
+    const pas = arrondiPas(max / 4);
+    const haut = Math.ceil(max / pas) * pas;
+    const y = (v) => Hh + hauteur - (v / haut) * hauteur;
+    const slot = largeur / jours.length;
+    const lb = Math.max(4, Math.min(22, slot - 4));
+    let svg = `<svg viewBox="0 0 ${L} ${H}" preserveAspectRatio="none" role="img" aria-label="Encaissements par jour sur 30 jours">`;
+    for (let v = 0; v <= haut; v += pas) {
+      svg += `<line x1="${G}" x2="${L - D}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grille)" stroke-width="1"/>
+              <text x="${G - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--tres-doux)">${abreger(v)}</text>`;
+    }
+    jours.forEach((j, i) => {
+      const x = G + i * slot + (slot - lb) / 2;
+      const h = Math.max(0, Hh + hauteur - y(j.montant_fcfa));
+      if (h > 0) {
+        const r = Math.min(4, lb / 2, h), yb = Hh + hauteur;
+        svg += `<path d="M${x},${yb} V${yb - h + r} Q${x},${yb - h} ${x + r},${yb - h} H${x + lb - r}
+                 Q${x + lb},${yb - h} ${x + lb},${yb - h + r} V${yb} Z" fill="var(--accent)"/>`;
+      }
+      if (i % 5 === 0 || i === jours.length - 1) {
+        svg += `<text x="${G + i * slot + slot / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--tres-doux)">${dateCourte(j.jour)}</text>`;
+      }
+      svg += `<rect x="${G + i * slot}" y="${Hh}" width="${slot}" height="${hauteur}" fill="transparent" data-i="${i}" class="survol"/>`;
+    });
+    svg += `<line x1="${G}" x2="${L - D}" y1="${Hh + hauteur}" y2="${Hh + hauteur}" stroke="var(--bord)"/></svg>
+            <div class="bulle" id="bulle"></div>`;
+    zone.innerHTML = svg;
+    const bulle = $("bulle");
+    zone.querySelectorAll(".survol").forEach((r) => {
+      r.addEventListener("mouseenter", () => {
+        const j = jours[+r.dataset.i];
+        bulle.innerHTML = `<strong>${fcfa(j.montant_fcfa)}</strong>${dateCourte(j.jour)} · ${nb(j.nb)} paiement(s)`;
+        bulle.style.opacity = 1;
+      });
+      r.addEventListener("mousemove", (e) => {
+        const b = zone.getBoundingClientRect();
+        bulle.style.left = (e.clientX - b.left) + "px";
+        bulle.style.top = (e.clientY - b.top) + "px";
+      });
+      r.addEventListener("mouseleave", () => { bulle.style.opacity = 0; });
+    });
+  }
+  function arrondiPas(v) {
+    const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p;
+    return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
+  }
+  function abreger(v) {
+    if (v >= 1e6) return nb(v / 1e6) + " M";
+    if (v >= 1e3) return nb(v / 1e3) + " k";
+    return nb(v);
+  }
+</script>
+</body>
+</html>
