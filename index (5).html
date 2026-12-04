@@ -59,6 +59,8 @@
   .cadeau .texte { margin-top: 6px; font-size: 15px; }
   .objectif { text-align: center; font-size: 14px; color: var(--doux); }
   .objectif strong { color: var(--texte); }
+  .btn.or { background: var(--or); }
+  .envoyee { margin-top: 14px; background: var(--ok-clair); color: var(--ok); border-radius: 12px; padding: 12px; font-weight: 600; }
   .lien { background: none; border: 0; color: var(--accent); font-size: 15px; cursor: pointer; display: block; margin: 0 auto; padding: 8px; }
   .cache { display: none; }
 </style>
@@ -90,6 +92,7 @@
   const COMMERCE_ID = parametres.get("c") || "d326885a-b75d-4f9b-b07a-6ba16de2ea04";
 
   const $ = (id) => document.getElementById(id);
+  let telephoneActuel = "";
   const pts = (n) => Number(n).toLocaleString("fr-FR", { maximumFractionDigits: 2 });
   const pluriel = (n) => (Math.abs(n) >= 2 ? "points" : "point");
   const echapper = (t) => String(t ?? "").replace(/[&<>"']/g,
@@ -122,7 +125,11 @@
     const cadeau = r.recompense_disponible ? `
       <div class="cadeau">
         <div class="titre">🎁 Votre récompense vous attend !</div>
-        <div class="texte">${echapper(r.recompense)}<br>Présentez ce numéro en caisse.</div>
+        <div class="texte">${echapper(r.recompense)}</div>
+        <div id="zoneDemande">${r.demande_en_attente
+          ? `<div class="envoyee">✅ Demande envoyée. Présentez-vous en caisse avec ce numéro.</div>`
+          : `<button id="btnDemander" class="btn or" type="button" onclick="demanderRecompense()">🎁 Demander ma récompense</button>`}
+        </div>
       </div>` : "";
 
     $("formulaire").classList.add("cache");
@@ -146,6 +153,25 @@
       </section>`;
   }
 
+  async function demanderRecompense() {
+    $("btnDemander").disabled = true;
+    try {
+      const rep = await fetch(URL_FONCTION, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ commerce_id: COMMERCE_ID, telephone: telephoneActuel, action: "demander_recompense" }),
+      });
+      const r = await rep.json().catch(() => ({}));
+      if (rep.ok && r.ok) {
+        $("zoneDemande").innerHTML = `<div class="envoyee">✅ Demande envoyée. Présentez-vous en caisse avec ce numéro.</div>`;
+      } else {
+        $("zoneDemande").innerHTML = `<div class="message erreur">${echapper(r.message || r.erreur || "Demande impossible pour le moment.")}</div>`;
+      }
+    } catch {
+      $("zoneDemande").innerHTML = `<div class="message erreur">Pas de connexion Internet. Réessayez.</div>`;
+    }
+  }
+
   function recommencer() {
     $("resultat").innerHTML = "";
     $("formulaire").classList.remove("cache");
@@ -156,6 +182,7 @@
   $("formPoints").onsubmit = async (e) => {
     e.preventDefault();
     const telephone = $("telephone").value.trim();
+    telephoneActuel = telephone;
     if (telephone.replace(/\D/g, "").length < 8) {
       message("Numéro trop court. Exemple : 07 00 00 00 00", "erreur");
       return;
