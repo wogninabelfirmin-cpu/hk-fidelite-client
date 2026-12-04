@@ -82,6 +82,16 @@
   .badge.autre { background: #fdf3e2; color: #a86400; }
   .moins { color: var(--or); font-weight: 600; }
 
+  .demandes { background: var(--or-clair); border: 1px solid #f0d9a8; border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+  .demandes h2 { color: var(--or); }
+  .demande { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+             padding: 12px 0; border-top: 1px solid #f0d9a8; }
+  .demande:first-of-type { border-top: 0; }
+  .demande .tel { font-weight: 700; }
+  .demande .date { font-size: 13px; color: var(--doux); }
+  .demande .actions { display: flex; gap: 8px; }
+  .demande .btn { padding: 9px 14px; font-size: 14px; }
+
   /* Tableau de bord */
   .tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
   .tuile { background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; padding: 16px; }
@@ -150,6 +160,7 @@
 
   <!-- ONGLET CAISSE -->
   <div id="vueCaisse" class="etroit">
+    <div id="zoneDemandes"></div>
     <section class="bloc">
       <form id="formRecherche" class="ligne">
         <input id="recherche" type="search" placeholder="ID de transaction ou numéro" autocomplete="off" required>
@@ -200,6 +211,7 @@
     $("reglages").classList.add("cache");
     bordCharge = false;
     annoncer("Réglages enregistrés.", "info");
+    chargerDemandes();
     if (!$("vueBord").classList.contains("cache")) chargerBord();
   };
 
@@ -212,6 +224,7 @@
     $("ongletBord").classList.toggle("actif", !caisse);
     annoncer("", "");
     if (!caisse && !bordCharge) chargerBord();
+    if (caisse) chargerDemandes();
   }
   $("ongletCaisse").onclick = () => ouvrir("caisse");
   $("ongletBord").onclick = () => ouvrir("bord");
@@ -334,12 +347,72 @@
       if (!r.ok) annoncer(r.message || "Récompense refusée.", "erreur");
       else annoncer(`✅ Récompense donnée : ${r.recompense}. Il reste ${nb(r.solde_points)} ${pluriel(r.solde_points)}.`, "succes");
       bordCharge = false;
+      chargerDemandes();
       afficherClient(await appeler("recherche-du-client", { recherche: clientActuel.telephone }));
     } catch (e) {
       annoncer(e.message, "erreur");
       afficherClient(clientActuel);
     }
   }
+
+  // ---------- DEMANDES DE RÉCOMPENSE ----------
+  let demandesActuelles = [];
+  async function chargerDemandes() {
+    if (!$("secret").value.trim()) return;
+    try {
+      const r = await appeler("recherche-du-client", { action: "lister_demandes" });
+      demandesActuelles = r.demandes || [];
+      afficherDemandes(r);
+    } catch { /* silencieux : la caisse reste utilisable */ }
+  }
+
+  function afficherDemandes(r) {
+    if (!demandesActuelles.length) { $("zoneDemandes").innerHTML = ""; return; }
+    $("zoneDemandes").innerHTML = `
+      <section class="demandes">
+        <h2>🎁 Demandes de récompense (${demandesActuelles.length})</h2>
+        <p class="sous-titre">Récompense : ${echapper(r.recompense)}. Vérifiez que le client est bien présent avant de valider.</p>
+        ${demandesActuelles.map((d) => `
+          <div class="demande" id="d-${d.id}">
+            <div><div class="tel">${echapper(d.telephone)}</div>
+              <div class="date">${dateHeure(d.date)} · ${nb(d.solde_points)} ${pluriel(d.solde_points)}</div></div>
+            <div class="actions">
+              <button class="btn secondaire" type="button" onclick="refuserDemande('${d.id}')">Refuser</button>
+              <button class="btn confirmer" type="button" onclick="confirmerDemande('${d.id}')">Valider</button>
+            </div>
+          </div>`).join("")}
+      </section>`;
+  }
+
+  function confirmerDemande(id) {
+    const d = demandesActuelles.find((x) => x.id === id);
+    $("d-" + id).querySelector(".actions").innerHTML = `
+      <button class="btn secondaire" type="button" onclick="chargerDemandes()">Annuler</button>
+      <button class="btn confirmer" type="button" onclick="validerDemande('${id}')">Oui, donner la récompense</button>`;
+  }
+
+  async function validerDemande(id) {
+    const d = demandesActuelles.find((x) => x.id === id);
+    try {
+      const r = await appeler("recherche-du-client", { action: "utiliser_recompense", telephone: d.telephone });
+      if (!r.ok) annoncer(r.message || "Récompense refusée.", "erreur");
+      else annoncer(`✅ Récompense donnée à ${d.telephone} : ${r.recompense}. Il reste ${nb(r.solde_points)} ${pluriel(r.solde_points)}.`, "succes");
+      bordCharge = false;
+    } catch (e) { annoncer(e.message, "erreur"); }
+    chargerDemandes();
+  }
+
+  async function refuserDemande(id) {
+    try {
+      const r = await appeler("recherche-du-client", { action: "refuser_demande", demande_id: id });
+      annoncer(r.ok ? "Demande refusée. Aucun point retiré." : (r.message || "Action impossible."), r.ok ? "info" : "erreur");
+    } catch (e) { annoncer(e.message, "erreur"); }
+    chargerDemandes();
+  }
+
+  // Vérifie les nouvelles demandes toutes les 30 secondes quand l'onglet Caisse est ouvert
+  setInterval(() => { if (!$("vueCaisse").classList.contains("cache") && !document.hidden) chargerDemandes(); }, 30000);
+  chargerDemandes();
 
   // ---------- TABLEAU DE BORD ----------
   async function chargerBord() {
