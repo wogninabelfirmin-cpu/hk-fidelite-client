@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
+<title>Mes points fidélité</title>
+<style>
+  :root {
+    --fond: #f4f6f9; --carte: #ffffff; --texte: #1b2333; --doux: #6b7486;
+    --accent: #0b6bcb; --accent-clair: #e7f1fb; --ok: #1f8a4c; --ok-clair: #e6f4ec;
+    --erreur: #c0392b; --bord: #e2e6ee; --or: #b7791f; --or-clair: #fdf6e7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--fond); color: var(--texte); font-size: 16px;
+    min-height: 100vh;
+  }
+  header {
+    background: var(--accent); color: #fff; padding: 28px 20px 56px; text-align: center;
+  }
+  header .petit { font-size: 14px; opacity: .85; margin-bottom: 4px; }
+  header h1 { margin: 0; font-size: 22px; font-weight: 700; }
+  main { max-width: 480px; margin: -36px auto 0; padding: 0 16px 40px; }
+  .bloc {
+    background: var(--carte); border: 1px solid var(--bord); border-radius: 16px;
+    padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 10px rgba(27,35,51,.05);
+  }
+  label { display: block; font-size: 15px; font-weight: 600; margin-bottom: 10px; }
+  input {
+    width: 100%; padding: 14px; font-size: 20px; letter-spacing: 1px; text-align: center;
+    border: 1px solid var(--bord); border-radius: 12px; color: var(--texte);
+  }
+  input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  .btn {
+    width: 100%; margin-top: 12px; background: var(--accent); color: #fff; border: 0;
+    border-radius: 12px; padding: 15px; font-size: 17px; font-weight: 600; cursor: pointer;
+  }
+  .btn:disabled { opacity: .6; cursor: wait; }
+  .aide { font-size: 13px; color: var(--doux); margin: 10px 0 0; text-align: center; }
+  .message { padding: 14px 16px; border-radius: 12px; font-size: 15px; text-align: center; }
+  .message.erreur { background: #fdecea; color: var(--erreur); }
+  .message.info { background: var(--accent-clair); color: var(--accent); }
+  .points { text-align: center; }
+  .points .valeur { font-size: 64px; font-weight: 800; color: var(--accent); line-height: 1; }
+  .points .unite { font-size: 16px; color: var(--doux); margin-top: 6px; }
+  .barre { height: 16px; background: var(--fond); border-radius: 10px; overflow: hidden; margin-top: 22px; }
+  .barre div { height: 100%; background: var(--accent); border-radius: 10px; transition: width .6s; }
+  .barre.pleine div { background: var(--ok); }
+  .etiquettes { display: flex; justify-content: space-between; font-size: 13px; color: var(--doux); margin-top: 6px; }
+  .phrase { text-align: center; font-size: 16px; margin: 18px 0 0; }
+  .phrase strong { color: var(--accent); }
+  .cadeau {
+    background: var(--or-clair); border: 1px solid #f0d9a8; border-radius: 14px;
+    padding: 18px; margin-top: 18px; text-align: center;
+  }
+  .cadeau .titre { font-size: 20px; font-weight: 800; color: var(--or); }
+  .cadeau .texte { margin-top: 6px; font-size: 15px; }
+  .objectif { text-align: center; font-size: 14px; color: var(--doux); }
+  .objectif strong { color: var(--texte); }
+  .lien { background: none; border: 0; color: var(--accent); font-size: 15px; cursor: pointer; display: block; margin: 0 auto; padding: 8px; }
+  .cache { display: none; }
+</style>
+</head>
+<body translate="no">
+<header>
+  <div class="petit">Programme de fidélité</div>
+  <h1 id="nomCommerce">Mes points</h1>
+</header>
+
+<main>
+  <section id="formulaire" class="bloc">
+    <form id="formPoints">
+      <label for="telephone">Votre numéro (celui utilisé pour payer avec Wave)</label>
+      <input id="telephone" type="tel" inputmode="numeric" placeholder="07 00 00 00 00"
+             autocomplete="tel" required>
+      <button id="btnVoir" class="btn" type="submit">Voir mes points</button>
+    </form>
+    <p class="aide">Chaque paiement Wave chez nous vous rapporte des points.</p>
+  </section>
+
+  <div id="resultat"></div>
+</main>
+
+<script>
+  // Adresse du serveur et commerce (le commerce peut être passé dans le lien : ?c=...)
+  const URL_FONCTION = "https://tvzyoujehrigdpukzona.supabase.co/functions/v1/mes-points";
+  const parametres = new URLSearchParams(location.search);
+  const COMMERCE_ID = parametres.get("c") || "d326885a-b75d-4f9b-b07a-6ba16de2ea04";
+
+  const $ = (id) => document.getElementById(id);
+  const pts = (n) => Number(n).toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+  const pluriel = (n) => (Math.abs(n) >= 2 ? "points" : "point");
+  const echapper = (t) => String(t ?? "").replace(/[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function message(texte, type) {
+    $("resultat").innerHTML = `<div class="message ${type}">${echapper(texte)}</div>`;
+  }
+
+  function afficher(r) {
+    if (r.commerce) $("nomCommerce").textContent = r.commerce;
+
+    if (!r.trouve) {
+      $("resultat").innerHTML = `
+        <section class="bloc">
+          <div class="message info">Aucun point pour ce numéro pour l'instant.</div>
+          <p class="objectif" style="margin-top:14px">
+            Payez avec Wave chez nous : <strong>1 000 F = 1 point</strong>.<br>
+            À <strong>${pts(r.seuil_points)} points</strong> : ${echapper(r.recompense)}
+          </p>
+          <button class="lien" type="button" onclick="recommencer()">← Essayer un autre numéro</button>
+        </section>`;
+      return;
+    }
+
+    const pourcentage = Math.min(100, (r.solde_points / r.seuil_points) * 100);
+    const phrase = r.recompense_disponible
+      ? ""
+      : `<p class="phrase">Plus que <strong>${pts(r.manque_points)} ${pluriel(r.manque_points)}</strong> avant votre récompense !</p>`;
+    const cadeau = r.recompense_disponible ? `
+      <div class="cadeau">
+        <div class="titre">🎁 Votre récompense vous attend !</div>
+        <div class="texte">${echapper(r.recompense)}<br>Présentez ce numéro en caisse.</div>
+      </div>` : "";
+
+    $("formulaire").classList.add("cache");
+    $("resultat").innerHTML = `
+      <section class="bloc">
+        <div class="points">
+          <div class="valeur">${pts(r.solde_points)}</div>
+          <div class="unite">${pluriel(r.solde_points)} de fidélité</div>
+        </div>
+        <div class="barre ${r.recompense_disponible ? "pleine" : ""}">
+          <div style="width:${pourcentage}%"></div>
+        </div>
+        <div class="etiquettes"><span>0</span><span>${pts(r.seuil_points)}</span></div>
+        ${phrase}
+        ${cadeau}
+      </section>
+      <section class="bloc">
+        <p class="objectif">À <strong>${pts(r.seuil_points)} points</strong> : ${echapper(r.recompense)}<br>
+        <strong>1 000 F payés avec Wave = 1 point</strong></p>
+        <button class="lien" type="button" onclick="recommencer()">← Voir un autre numéro</button>
+      </section>`;
+  }
+
+  function recommencer() {
+    $("resultat").innerHTML = "";
+    $("formulaire").classList.remove("cache");
+    $("telephone").value = "";
+    $("telephone").focus();
+  }
+
+  $("formPoints").onsubmit = async (e) => {
+    e.preventDefault();
+    const telephone = $("telephone").value.trim();
+    if (telephone.replace(/\D/g, "").length < 8) {
+      message("Numéro trop court. Exemple : 07 00 00 00 00", "erreur");
+      return;
+    }
+    $("btnVoir").disabled = true;
+    message("Recherche…", "info");
+    try {
+      const rep = await fetch(URL_FONCTION, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ commerce_id: COMMERCE_ID, telephone }),
+      });
+      const r = await rep.json().catch(() => ({}));
+      if (!rep.ok) message(r.erreur === "Numéro invalide"
+        ? "Numéro invalide. Exemple : 07 00 00 00 00"
+        : "Service indisponible, réessayez dans un instant.", "erreur");
+      else afficher(r);
+    } catch {
+      message("Pas de connexion Internet. Réessayez dans un instant.", "erreur");
+    } finally {
+      $("btnVoir").disabled = false;
+    }
+  };
+</script>
+</body>
+</html>
