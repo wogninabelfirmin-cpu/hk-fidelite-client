@@ -90,6 +90,13 @@
   .btn.or { background: var(--or); }
   .envoyee { margin-top: 14px; background: var(--ok-clair); color: var(--ok); border-radius: 12px; padding: 13px; font-weight: 600; }
 
+  .code-promo { background: var(--carte); border: 2px dashed var(--or); border-radius: 18px; padding: 20px;
+                text-align: center; margin-bottom: 16px; }
+  .code-promo .titre { font-size: 13px; letter-spacing: 1.5px; font-weight: 700; color: var(--or); }
+  .code-promo .valeur { font-family: Consolas, "Courier New", monospace; font-size: 34px; font-weight: 800;
+                        letter-spacing: 3px; color: var(--texte); margin: 10px 0 6px; }
+  .code-promo .reduc { font-size: 17px; font-weight: 700; }
+  .code-promo .detail { font-size: 13px; color: var(--doux); margin-top: 8px; line-height: 1.5; }
   .lien { background: none; border: 0; color: var(--bleu); font-size: 15px; cursor: pointer; display: block; margin: 6px auto 0; padding: 10px; }
   .installer { display: flex; align-items: center; gap: 12px; background: var(--carte); border: 1px solid var(--bord);
                border-radius: 16px; padding: 14px 16px; margin-bottom: 16px; }
@@ -148,6 +155,7 @@
   const $ = (id) => document.getElementById(id);
   let telephoneActuel = "";
   const nb = (n) => Number(n).toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+  const dateFr = (d) => new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
   const pluriel = (n) => (Math.abs(n) >= 2 ? "points" : "point");
   const echapper = (t) => String(t ?? "").replace(/[&<>"']/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -189,13 +197,23 @@
     const pourcentage = Math.min(100, (r.solde_points / r.seuil_points) * 100);
     const prete = r.recompense_disponible;
 
-    const blocRecompense = prete ? `
+    const blocCode = r.code_actif ? `
+      <section class="code-promo">
+        <div class="titre">🎟️ MON CODE PROMO</div>
+        <div class="valeur">${echapper(r.code_actif.code)}</div>
+        <div class="reduc">${echapper(r.recompense)}</div>
+        <div class="detail">Montrez ce code en caisse avec votre numéro.<br>
+          Valable jusqu'au <strong>${dateFr(r.code_actif.expire_le)}</strong>.<br>
+          Non utilisé à temps ? Vos points vous sont rendus.</div>
+      </section>` : "";
+
+    const blocRecompense = r.code_actif ? "" : prete ? `
       <section class="recompense prete">
         <div class="titre">🎁 VOTRE RÉCOMPENSE VOUS ATTEND</div>
         <div class="cadeau">${echapper(r.recompense)}</div>
-        <div id="zoneDemande">${r.demande_en_attente
-          ? `<div class="envoyee">✅ Demande envoyée. Présentez-vous en caisse avec ce numéro.</div>`
-          : `<button id="btnDemander" class="btn or" type="button" onclick="demanderRecompense()">Demander ma récompense</button>`}
+        <div id="zoneDemande">
+          <button id="btnGenerer" class="btn or" type="button" onclick="genererCode()">🎟️ Générer mon code promo</button>
+          <p class="aide" style="margin-top:8px">${nb(r.seuil_points)} points seront utilisés pour ce code.</p>
         </div>
       </section>` : `
       <section class="recompense">
@@ -239,6 +257,7 @@
         </div>
       </section>
 
+      ${blocCode}
       ${blocRecompense}
 
       <button class="lien" type="button" onclick="actualiser()">↻ Actualiser mes points</button>
@@ -267,6 +286,25 @@
     } catch {
       annoncer("Pas de connexion Internet. Réessayez dans un instant.", "erreur");
       $("formulaire").classList.remove("cache");
+    }
+  }
+
+  async function genererCode() {
+    $("btnGenerer").disabled = true;
+    try {
+      const rep = await fetch(URL_FONCTION, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ commerce_id: COMMERCE_ID, telephone: telephoneActuel, action: "generer_code" }),
+      });
+      const r = await rep.json().catch(() => ({}));
+      if (rep.ok && r.ok) {
+        await consulter(telephoneActuel);   // réaffiche la carte avec le code
+      } else {
+        $("zoneDemande").innerHTML = `<div class="message erreur">${echapper(r.message || r.erreur || "Code impossible pour le moment.")}</div>`;
+      }
+    } catch {
+      $("zoneDemande").innerHTML = `<div class="message erreur">Pas de connexion Internet. Réessayez.</div>`;
     }
   }
 
