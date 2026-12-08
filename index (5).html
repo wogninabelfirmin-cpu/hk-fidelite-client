@@ -2,155 +2,272 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="google" content="notranslate">
-<title>Mes points fidélité</title>
+<meta name="theme-color" content="#0b4fa8">
+<title>Ma carte fidélité</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ma carte">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
   :root {
-    --fond: #f4f6f9; --carte: #ffffff; --texte: #1b2333; --doux: #6b7486;
-    --accent: #0b6bcb; --accent-clair: #e7f1fb; --ok: #1f8a4c; --ok-clair: #e6f4ec;
-    --erreur: #c0392b; --bord: #e2e6ee; --or: #b7791f; --or-clair: #fdf6e7;
+    --fond: #f3f5f9; --carte: #ffffff; --texte: #18213a; --doux: #6b7486;
+    --bleu: #0b5cc4; --bleu-fonce: #0a3f8c; --bleu-clair: #e8f0fb;
+    --ok: #1f8a4c; --ok-clair: #e6f4ec; --or: #b7791f; --or-clair: #fdf6e7;
+    --erreur: #c0392b; --bord: #e3e7ef;
   }
   * { box-sizing: border-box; }
-  body {
-    margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-    background: var(--fond); color: var(--texte); font-size: 16px;
-    min-height: 100vh;
-  }
-  header {
-    background: var(--accent); color: #fff; padding: 28px 20px 56px; text-align: center;
-  }
-  header .petit { font-size: 14px; opacity: .85; margin-bottom: 4px; }
-  header h1 { margin: 0; font-size: 22px; font-weight: 700; }
-  main { max-width: 480px; margin: -36px auto 0; padding: 0 16px 40px; }
-  .bloc {
-    background: var(--carte); border: 1px solid var(--bord); border-radius: 16px;
-    padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 10px rgba(27,35,51,.05);
-  }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+         background: var(--fond); color: var(--texte); font-size: 16px; }
+  main { max-width: 460px; margin: 0 auto; padding: 24px 18px 40px; }
+  .entete { text-align: center; margin-bottom: 18px; }
+  .entete .marque { font-size: 22px; font-weight: 800; color: var(--bleu-fonce); letter-spacing: -.3px; }
+  .entete .slogan { font-size: 15px; color: var(--doux); margin-top: 4px; }
+
+  /* Formulaire */
+  .bloc { background: var(--carte); border: 1px solid var(--bord); border-radius: 18px; padding: 20px; margin-bottom: 16px; }
   label { display: block; font-size: 15px; font-weight: 600; margin-bottom: 10px; }
-  input {
-    width: 100%; padding: 14px; font-size: 20px; letter-spacing: 1px; text-align: center;
-    border: 1px solid var(--bord); border-radius: 12px; color: var(--texte);
-  }
-  input:focus { outline: 2px solid var(--accent); border-color: transparent; }
-  .btn {
-    width: 100%; margin-top: 12px; background: var(--accent); color: #fff; border: 0;
-    border-radius: 12px; padding: 15px; font-size: 17px; font-weight: 600; cursor: pointer;
-  }
+  input { width: 100%; padding: 14px; font-size: 20px; letter-spacing: 1px; text-align: center;
+          border: 1px solid var(--bord); border-radius: 12px; color: var(--texte); }
+  input:focus { outline: 2px solid var(--bleu); border-color: transparent; }
+  .btn { width: 100%; margin-top: 12px; background: var(--bleu); color: #fff; border: 0;
+         border-radius: 14px; padding: 16px; font-size: 17px; font-weight: 600; cursor: pointer; }
   .btn:disabled { opacity: .6; cursor: wait; }
   .aide { font-size: 13px; color: var(--doux); margin: 10px 0 0; text-align: center; }
-  .message { padding: 14px 16px; border-radius: 12px; font-size: 15px; text-align: center; }
+  .message { padding: 14px 16px; border-radius: 12px; font-size: 15px; text-align: center; margin-bottom: 16px; }
   .message.erreur { background: #fdecea; color: var(--erreur); }
-  .message.info { background: var(--accent-clair); color: var(--accent); }
-  .points { text-align: center; }
-  .points .valeur { font-size: 64px; font-weight: 800; color: var(--accent); line-height: 1; }
-  .points .unite { font-size: 16px; color: var(--doux); margin-top: 6px; }
-  .barre { height: 16px; background: var(--fond); border-radius: 10px; overflow: hidden; margin-top: 22px; }
-  .barre div { height: 100%; background: var(--accent); border-radius: 10px; transition: width .6s; }
-  .barre.pleine div { background: var(--ok); }
-  .etiquettes { display: flex; justify-content: space-between; font-size: 13px; color: var(--doux); margin-top: 6px; }
-  .phrase { text-align: center; font-size: 16px; margin: 18px 0 0; }
-  .phrase strong { color: var(--accent); }
-  .cadeau {
-    background: var(--or-clair); border: 1px solid #f0d9a8; border-radius: 14px;
-    padding: 18px; margin-top: 18px; text-align: center;
+  .message.info { background: var(--bleu-clair); color: var(--bleu); }
+
+  /* La carte */
+  .carte-fid {
+    position: relative; overflow: hidden; color: #fff; border-radius: 22px; padding: 22px 22px 20px;
+    background: linear-gradient(135deg, #1468d6 0%, var(--bleu) 45%, var(--bleu-fonce) 100%);
+    box-shadow: 0 10px 28px rgba(11, 79, 168, .28); margin-bottom: 18px; min-height: 210px;
   }
-  .cadeau .titre { font-size: 20px; font-weight: 800; color: var(--or); }
-  .cadeau .texte { margin-top: 6px; font-size: 15px; }
-  .objectif { text-align: center; font-size: 14px; color: var(--doux); }
-  .objectif strong { color: var(--texte); }
+  .carte-fid::before, .carte-fid::after {
+    content: ""; position: absolute; border-radius: 50%; background: rgba(255,255,255,.08);
+  }
+  .carte-fid::before { width: 220px; height: 220px; right: -70px; top: -90px; }
+  .carte-fid::after { width: 160px; height: 160px; left: -60px; bottom: -80px; }
+  .carte-fid .haut { display: flex; justify-content: space-between; align-items: center; position: relative; }
+  .carte-fid .commerce { font-weight: 700; font-size: 16px; }
+  .carte-fid .titre { font-size: 12px; letter-spacing: 2px; opacity: .85; }
+  .carte-fid .solde { position: relative; margin-top: 22px; }
+  .carte-fid .solde .nombre { font-size: 52px; font-weight: 800; line-height: 1; }
+  .carte-fid .solde .unite { font-size: 15px; opacity: .9; margin-top: 4px; }
+  .carte-fid .bas { position: relative; display: flex; justify-content: space-between; align-items: flex-end; margin-top: 22px; }
+  .carte-fid .numero { font-size: 17px; letter-spacing: 2px; font-variant-numeric: tabular-nums; }
+  .carte-fid .etiquette { font-size: 11px; opacity: .75; letter-spacing: 1px; }
+
+  /* Lignes d'information */
+  .lignes { background: var(--carte); border: 1px solid var(--bord); border-radius: 18px; margin-bottom: 16px; }
+  .ligne { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-top: 1px solid var(--bord); }
+  .ligne:first-child { border-top: 0; }
+  .ligne .icone { width: 40px; height: 40px; border-radius: 12px; background: var(--bleu-clair);
+                  display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .ligne .icone svg { width: 22px; height: 22px; stroke: var(--bleu); fill: none; stroke-width: 1.8;
+                      stroke-linecap: round; stroke-linejoin: round; }
+  .ligne .texte { flex: 1; min-width: 0; }
+  .ligne .texte strong { display: block; font-size: 15px; }
+  .ligne .texte span { font-size: 13px; color: var(--doux); }
+  .ligne .valeur { font-size: 18px; font-weight: 700; white-space: nowrap; }
+  .ligne .valeur small { font-size: 12px; font-weight: 500; color: var(--doux); margin-left: 3px; }
+  .barre { height: 8px; background: var(--fond); border-radius: 10px; overflow: hidden; margin-top: 8px; }
+  .barre div { height: 100%; background: var(--bleu); border-radius: 10px; transition: width .6s; }
+  .barre.pleine div { background: var(--ok); }
+
+  /* Zone récompense */
+  .recompense { background: var(--carte); border: 1.5px solid var(--bleu); border-radius: 18px;
+                padding: 20px; text-align: center; margin-bottom: 16px; }
+  .recompense.prete { border-color: #e2b65a; background: var(--or-clair); }
+  .recompense .titre { font-size: 13px; letter-spacing: 1.5px; font-weight: 700; color: var(--doux); }
+  .recompense.prete .titre { color: var(--or); }
+  .recompense .cadeau { font-size: 19px; font-weight: 700; margin: 8px 0 4px; }
+  .recompense .detail { font-size: 14px; color: var(--doux); }
   .btn.or { background: var(--or); }
-  .envoyee { margin-top: 14px; background: var(--ok-clair); color: var(--ok); border-radius: 12px; padding: 12px; font-weight: 600; }
-  .lien { background: none; border: 0; color: var(--accent); font-size: 15px; cursor: pointer; display: block; margin: 0 auto; padding: 8px; }
-  .cache { display: none; }
+  .envoyee { margin-top: 14px; background: var(--ok-clair); color: var(--ok); border-radius: 12px; padding: 13px; font-weight: 600; }
+
+  .lien { background: none; border: 0; color: var(--bleu); font-size: 15px; cursor: pointer; display: block; margin: 6px auto 0; padding: 10px; }
+  .installer { display: flex; align-items: center; gap: 12px; background: var(--carte); border: 1px solid var(--bord);
+               border-radius: 16px; padding: 14px 16px; margin-bottom: 16px; }
+  .installer img { width: 44px; height: 44px; border-radius: 11px; flex-shrink: 0; }
+  .installer .txt { flex: 1; font-size: 14px; }
+  .installer .txt strong { display: block; font-size: 15px; }
+  .installer button { background: var(--bleu); color: #fff; border: 0; border-radius: 10px; padding: 10px 14px;
+                      font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .installer .fermer { background: none; color: var(--doux); padding: 6px; font-size: 18px; }
+  .ios-aide { background: var(--bleu-clair); color: var(--bleu-fonce); border-radius: 14px; padding: 14px 16px;
+              font-size: 14px; line-height: 1.5; margin-bottom: 16px; }
+  .cache { display: none !important; }
 </style>
 </head>
 <body translate="no">
-<header>
-  <div class="petit">Programme de fidélité</div>
-  <h1 id="nomCommerce">Mes points</h1>
-</header>
-
 <main>
+  <div class="entete">
+    <div class="marque" id="marque">Programme de fidélité</div>
+    <div class="slogan">Payez avec Wave, cumulez des points !</div>
+  </div>
+
+  <!-- Saisie du numéro -->
   <section id="formulaire" class="bloc">
     <form id="formPoints">
       <label for="telephone">Votre numéro (celui utilisé pour payer avec Wave)</label>
-      <input id="telephone" type="tel" inputmode="numeric" placeholder="07 00 00 00 00"
-             autocomplete="tel" required>
-      <button id="btnVoir" class="btn" type="submit">Voir mes points</button>
+      <input id="telephone" type="tel" inputmode="numeric" placeholder="07 00 00 00 00" autocomplete="tel" required>
+      <button id="btnVoir" class="btn" type="submit">Voir ma carte</button>
     </form>
-    <p class="aide">Chaque paiement Wave chez nous vous rapporte des points.</p>
+    <p class="aide">Votre numéro Wave = votre carte de fidélité. Aucune inscription.</p>
   </section>
 
+  <!-- Proposition d'installation de l'application -->
+  <div id="zoneInstaller" class="installer cache">
+    <img src="icon-192.png" alt="">
+    <div class="txt"><strong>Installer ma carte</strong>Sur l'écran d'accueil, comme une appli</div>
+    <button id="btnInstaller" type="button">Installer</button>
+    <button class="fermer" type="button" aria-label="Fermer" onclick="masquerInstallation()">✕</button>
+  </div>
+  <div id="aideIos" class="ios-aide cache">
+    <strong>📲 Installer ma carte sur iPhone :</strong><br>
+    1. Touchez le bouton <strong>Partager</strong> (carré avec une flèche ↑) en bas de Safari<br>
+    2. Choisissez <strong>« Sur l'écran d'accueil »</strong><br>
+    3. Touchez <strong>Ajouter</strong>
+    <button class="lien" type="button" onclick="masquerInstallation()" style="margin-top:4px">J'ai compris</button>
+  </div>
+
+  <div id="annonce"></div>
   <div id="resultat"></div>
 </main>
 
 <script>
-  // Adresse du serveur et commerce (le commerce peut être passé dans le lien : ?c=...)
   const URL_FONCTION = "https://tvzyoujehrigdpukzona.supabase.co/functions/v1/mes-points";
   const parametres = new URLSearchParams(location.search);
   const COMMERCE_ID = parametres.get("c") || "d326885a-b75d-4f9b-b07a-6ba16de2ea04";
 
   const $ = (id) => document.getElementById(id);
   let telephoneActuel = "";
-  const pts = (n) => Number(n).toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+  const nb = (n) => Number(n).toLocaleString("fr-FR", { maximumFractionDigits: 2 });
   const pluriel = (n) => (Math.abs(n) >= 2 ? "points" : "point");
   const echapper = (t) => String(t ?? "").replace(/[&<>"']/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const lire = (c) => { try { return localStorage.getItem("hkc_" + c); } catch { return null; } };
+  const ecrire = (c, v) => { try { v === null ? localStorage.removeItem("hkc_" + c) : localStorage.setItem("hkc_" + c, v); } catch {} };
 
-  function message(texte, type) {
-    $("resultat").innerHTML = `<div class="message ${type}">${echapper(texte)}</div>`;
+  // Affiche le numéro sur la carte, en masquant le milieu : 07 •• •• •• 01
+  function numeroCarte(t) {
+    const chiffres = t.replace(/\D/g, "").slice(-10);
+    if (chiffres.length < 10) return t;
+    return `${chiffres.slice(0, 2)} •• •• •• ${chiffres.slice(8)}`;
   }
 
+  function annoncer(texte, type) {
+    $("annonce").innerHTML = texte ? `<div class="message ${type}">${echapper(texte)}</div>` : "";
+  }
+
+  const ICONES = {
+    points: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1.2 1.3-2 3-2s3 .8 3 2-1.3 1.8-3 2.3-3 1.1-3 2.4 1.3 2 3 2 3-.8 3-2"/></svg>',
+    objectif: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>',
+    regle: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>',
+  };
+
   function afficher(r) {
-    if (r.commerce) $("nomCommerce").textContent = r.commerce;
+    if (r.commerce) { $("marque").textContent = r.commerce; document.title = "Ma carte · " + r.commerce; }
 
     if (!r.trouve) {
+      $("formulaire").classList.add("cache");
       $("resultat").innerHTML = `
-        <section class="bloc">
-          <div class="message info">Aucun point pour ce numéro pour l'instant.</div>
-          <p class="objectif" style="margin-top:14px">
-            Payez avec Wave chez nous : <strong>1 000 F = 1 point</strong>.<br>
-            À <strong>${pts(r.seuil_points)} points</strong> : ${echapper(r.recompense)}
-          </p>
-          <button class="lien" type="button" onclick="recommencer()">← Essayer un autre numéro</button>
+        <section class="bloc" style="text-align:center">
+          <div class="message info">Pas encore de points pour ce numéro.</div>
+          <p class="aide" style="font-size:15px">Payez avec Wave chez nous : <strong>1 000 F = 1 point</strong>.<br>
+          À <strong>${nb(r.seuil_points)} points</strong> : ${echapper(r.recompense)}</p>
+          <button class="lien" type="button" onclick="changerNumero()">← Essayer un autre numéro</button>
         </section>`;
       return;
     }
 
     const pourcentage = Math.min(100, (r.solde_points / r.seuil_points) * 100);
-    const phrase = r.recompense_disponible
-      ? ""
-      : `<p class="phrase">Plus que <strong>${pts(r.manque_points)} ${pluriel(r.manque_points)}</strong> avant votre récompense !</p>`;
-    const cadeau = r.recompense_disponible ? `
-      <div class="cadeau">
-        <div class="titre">🎁 Votre récompense vous attend !</div>
-        <div class="texte">${echapper(r.recompense)}</div>
+    const prete = r.recompense_disponible;
+
+    const blocRecompense = prete ? `
+      <section class="recompense prete">
+        <div class="titre">🎁 VOTRE RÉCOMPENSE VOUS ATTEND</div>
+        <div class="cadeau">${echapper(r.recompense)}</div>
         <div id="zoneDemande">${r.demande_en_attente
           ? `<div class="envoyee">✅ Demande envoyée. Présentez-vous en caisse avec ce numéro.</div>`
-          : `<button id="btnDemander" class="btn or" type="button" onclick="demanderRecompense()">🎁 Demander ma récompense</button>`}
+          : `<button id="btnDemander" class="btn or" type="button" onclick="demanderRecompense()">Demander ma récompense</button>`}
         </div>
-      </div>` : "";
+      </section>` : `
+      <section class="recompense">
+        <div class="titre">PROCHAINE RÉCOMPENSE</div>
+        <div class="cadeau">${echapper(r.recompense)}</div>
+        <div class="detail">Plus que <strong>${nb(r.manque_points)} ${pluriel(r.manque_points)}</strong> pour l'obtenir</div>
+      </section>`;
 
     $("formulaire").classList.add("cache");
     $("resultat").innerHTML = `
-      <section class="bloc">
-        <div class="points">
-          <div class="valeur">${pts(r.solde_points)}</div>
+      <section class="carte-fid" aria-label="Ma carte fidélité">
+        <div class="haut">
+          <div class="commerce">${echapper(r.commerce)}</div>
+          <div class="titre">MA CARTE FIDÉLITÉ</div>
+        </div>
+        <div class="solde">
+          <div class="nombre">${nb(r.solde_points)}</div>
           <div class="unite">${pluriel(r.solde_points)} de fidélité</div>
         </div>
-        <div class="barre ${r.recompense_disponible ? "pleine" : ""}">
-          <div style="width:${pourcentage}%"></div>
+        <div class="bas">
+          <div><div class="etiquette">N° DE CARTE</div><div class="numero">${echapper(numeroCarte(telephoneActuel))}</div></div>
+          <div class="etiquette">PAIEMENT WAVE</div>
         </div>
-        <div class="etiquettes"><span>0</span><span>${pts(r.seuil_points)}</span></div>
-        ${phrase}
-        ${cadeau}
       </section>
-      <section class="bloc">
-        <p class="objectif">À <strong>${pts(r.seuil_points)} points</strong> : ${echapper(r.recompense)}<br>
-        <strong>1 000 F payés avec Wave = 1 point</strong></p>
-        <button class="lien" type="button" onclick="recommencer()">← Voir un autre numéro</button>
-      </section>`;
+
+      <section class="lignes">
+        <div class="ligne">
+          <div class="icone">${ICONES.points}</div>
+          <div class="texte"><strong>Mes points</strong><span>Cumulés à chaque paiement Wave</span></div>
+          <div class="valeur">${nb(r.solde_points)}<small>pts</small></div>
+        </div>
+        <div class="ligne">
+          <div class="icone">${ICONES.objectif}</div>
+          <div class="texte"><strong>Objectif récompense</strong>
+            <div class="barre ${prete ? "pleine" : ""}"><div style="width:${pourcentage}%"></div></div></div>
+          <div class="valeur">${nb(r.seuil_points)}<small>pts</small></div>
+        </div>
+        <div class="ligne">
+          <div class="icone">${ICONES.regle}</div>
+          <div class="texte"><strong>Comment gagner des points ?</strong><span>1 000 F payés avec Wave = 1 point</span></div>
+        </div>
+      </section>
+
+      ${blocRecompense}
+
+      <button class="lien" type="button" onclick="actualiser()">↻ Actualiser mes points</button>
+      <button class="lien" type="button" onclick="changerNumero()">Ce n'est pas mon numéro</button>`;
+  }
+
+  async function consulter(telephone) {
+    annoncer("Chargement…", "info");
+    try {
+      const rep = await fetch(URL_FONCTION, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ commerce_id: COMMERCE_ID, telephone }),
+      });
+      const r = await rep.json().catch(() => ({}));
+      if (!rep.ok) {
+        annoncer(r.erreur === "Numéro invalide" ? "Numéro invalide. Exemple : 07 00 00 00 00"
+          : "Service indisponible, réessayez dans un instant.", "erreur");
+        $("formulaire").classList.remove("cache");
+        return;
+      }
+      annoncer("", "");
+      telephoneActuel = telephone;
+      if (r.trouve) ecrire("telephone", telephone);   // se souvenir de la carte sur ce téléphone
+      afficher(r);
+    } catch {
+      annoncer("Pas de connexion Internet. Réessayez dans un instant.", "erreur");
+      $("formulaire").classList.remove("cache");
+    }
   }
 
   async function demanderRecompense() {
@@ -162,18 +279,21 @@
         body: JSON.stringify({ commerce_id: COMMERCE_ID, telephone: telephoneActuel, action: "demander_recompense" }),
       });
       const r = await rep.json().catch(() => ({}));
-      if (rep.ok && r.ok) {
-        $("zoneDemande").innerHTML = `<div class="envoyee">✅ Demande envoyée. Présentez-vous en caisse avec ce numéro.</div>`;
-      } else {
-        $("zoneDemande").innerHTML = `<div class="message erreur">${echapper(r.message || r.erreur || "Demande impossible pour le moment.")}</div>`;
-      }
+      $("zoneDemande").innerHTML = rep.ok && r.ok
+        ? `<div class="envoyee">✅ Demande envoyée. Présentez-vous en caisse avec ce numéro.</div>`
+        : `<div class="message erreur">${echapper(r.message || r.erreur || "Demande impossible pour le moment.")}</div>`;
     } catch {
       $("zoneDemande").innerHTML = `<div class="message erreur">Pas de connexion Internet. Réessayez.</div>`;
     }
   }
 
-  function recommencer() {
+  function actualiser() { if (telephoneActuel) consulter(telephoneActuel); }
+
+  function changerNumero() {
+    ecrire("telephone", null);
+    telephoneActuel = "";
     $("resultat").innerHTML = "";
+    annoncer("", "");
     $("formulaire").classList.remove("cache");
     $("telephone").value = "";
     $("telephone").focus();
@@ -182,30 +302,50 @@
   $("formPoints").onsubmit = async (e) => {
     e.preventDefault();
     const telephone = $("telephone").value.trim();
-    telephoneActuel = telephone;
     if (telephone.replace(/\D/g, "").length < 8) {
-      message("Numéro trop court. Exemple : 07 00 00 00 00", "erreur");
+      annoncer("Numéro trop court. Exemple : 07 00 00 00 00", "erreur");
       return;
     }
     $("btnVoir").disabled = true;
-    message("Recherche…", "info");
-    try {
-      const rep = await fetch(URL_FONCTION, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ commerce_id: COMMERCE_ID, telephone }),
-      });
-      const r = await rep.json().catch(() => ({}));
-      if (!rep.ok) message(r.erreur === "Numéro invalide"
-        ? "Numéro invalide. Exemple : 07 00 00 00 00"
-        : "Service indisponible, réessayez dans un instant.", "erreur");
-      else afficher(r);
-    } catch {
-      message("Pas de connexion Internet. Réessayez dans un instant.", "erreur");
-    } finally {
-      $("btnVoir").disabled = false;
-    }
+    await consulter(telephone);
+    $("btnVoir").disabled = false;
   };
+
+  // ---------- Installation comme application ----------
+  const dejaInstallee = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const refusee = lire("installation_refusee") === "1";
+  let invitation = null;
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+  // Android / Chrome : le navigateur propose l'installation
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    invitation = e;
+    if (!dejaInstallee && !refusee) $("zoneInstaller").classList.remove("cache");
+  });
+  $("btnInstaller").onclick = async () => {
+    if (!invitation) return;
+    invitation.prompt();
+    await invitation.userChoice;
+    invitation = null;
+    $("zoneInstaller").classList.add("cache");
+  };
+  window.addEventListener("appinstalled", () => $("zoneInstaller").classList.add("cache"));
+
+  // iPhone : pas de bouton automatique, on explique la manipulation
+  const estIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (estIos && !dejaInstallee && !refusee) $("aideIos").classList.remove("cache");
+
+  function masquerInstallation() {
+    ecrire("installation_refusee", "1");
+    $("zoneInstaller").classList.add("cache");
+    $("aideIos").classList.add("cache");
+  }
+
+  // Si le client a déjà ouvert sa carte sur ce téléphone, on l'affiche directement
+  const memorise = lire("telephone");
+  if (memorise) { $("formulaire").classList.add("cache"); consulter(memorise); }
 </script>
 </body>
 </html>
