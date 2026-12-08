@@ -92,6 +92,15 @@
   .demande .actions { display: flex; gap: 8px; }
   .demande .btn { padding: 9px 14px; font-size: 14px; }
 
+  .bloc-code h2 { margin-bottom: 4px; }
+  .champs-code { display: flex; gap: 10px; flex-wrap: wrap; }
+  .champs-code #codePromo { flex: 2; min-width: 170px; text-transform: uppercase; font-family: Consolas, monospace; letter-spacing: 2px; }
+  .champs-code #chiffres { flex: 1; min-width: 110px; text-align: center; }
+  .verif-code { margin-top: 14px; background: var(--or-clair); border: 1px solid #f0d9a8; border-radius: 12px; padding: 16px; text-align: center; }
+  .verif-code .reduc { font-size: 20px; font-weight: 800; color: var(--or); margin: 4px 0; }
+  .verif-code .boutons { display: flex; gap: 10px; margin-top: 12px; }
+  .verif-code .boutons .btn { flex: 1; }
+
   /* Tableau de bord */
   .tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
   .tuile { background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; padding: 16px; }
@@ -161,6 +170,16 @@
   <!-- ONGLET CAISSE -->
   <div id="vueCaisse" class="etroit">
     <div id="zoneDemandes"></div>
+    <section class="bloc bloc-code">
+      <h2>🎟️ Valider un code promo</h2>
+      <p class="sous-titre">Demandez au client son code et les 2 derniers chiffres de son numéro.</p>
+      <form id="formCode" class="champs-code">
+        <input id="codePromo" type="text" placeholder="HK-XXXXXX" autocomplete="off" required>
+        <input id="chiffres" type="tel" inputmode="numeric" maxlength="2" placeholder="2 derniers chiffres" autocomplete="off" required>
+        <button id="btnVerifierCode" class="btn" type="submit">Vérifier</button>
+      </form>
+      <div id="resultatCode"></div>
+    </section>
     <section class="bloc">
       <form id="formRecherche" class="ligne">
         <input id="recherche" type="search" placeholder="ID de transaction ou numéro" autocomplete="off" required>
@@ -352,6 +371,58 @@
     } catch (e) {
       annoncer(e.message, "erreur");
       afficherClient(clientActuel);
+    }
+  }
+
+  // ---------- CODES PROMO ----------
+  $("formCode").onsubmit = async (e) => {
+    e.preventDefault();
+    const code = $("codePromo").value.trim().toUpperCase();
+    const chiffres = $("chiffres").value.trim();
+    $("btnVerifierCode").disabled = true;
+    $("resultatCode").innerHTML = "";
+    try {
+      const r = await appeler("recherche-du-client", { action: "verifier_code", code, chiffres });
+      if (!r.ok) {
+        $("resultatCode").innerHTML = `<div class="message erreur" style="margin:14px 0 0">❌ ${echapper(r.message)}</div>`;
+      } else {
+        $("resultatCode").innerHTML = `
+          <div class="verif-code">
+            <div>✅ Code <strong>${echapper(r.code)}</strong> valide · client ${echapper(r.telephone_masque)}</div>
+            <div class="reduc">${echapper(r.recompense)}</div>
+            <div class="aide">Valable jusqu'au ${dateHeure(r.expire_le)}</div>
+            <div class="boutons">
+              <button class="btn secondaire" type="button" onclick="annulerCode()">Annuler</button>
+              <button id="btnAppliquer" class="btn confirmer" type="button" onclick="appliquerCode()">Appliquer la réduction</button>
+            </div>
+          </div>`;
+      }
+    } catch (err) {
+      $("resultatCode").innerHTML = `<div class="message erreur" style="margin:14px 0 0">${echapper(err.message)}</div>`;
+    } finally {
+      $("btnVerifierCode").disabled = false;
+    }
+  };
+
+  function annulerCode() {
+    $("resultatCode").innerHTML = "";
+  }
+
+  async function appliquerCode() {
+    $("btnAppliquer").disabled = true;
+    const code = $("codePromo").value.trim().toUpperCase();
+    const chiffres = $("chiffres").value.trim();
+    try {
+      const r = await appeler("recherche-du-client", { action: "appliquer_code", code, chiffres });
+      if (r.ok && r.applique) {
+        $("resultatCode").innerHTML = `<div class="message succes" style="margin:14px 0 0">✅ Réduction appliquée : ${echapper(r.recompense)}. Le code ${echapper(r.code)} ne peut plus être utilisé.</div>`;
+        $("codePromo").value = ""; $("chiffres").value = "";
+        bordCharge = false;
+      } else {
+        $("resultatCode").innerHTML = `<div class="message erreur" style="margin:14px 0 0">❌ ${echapper(r.message || "Code refusé.")}</div>`;
+      }
+    } catch (err) {
+      $("resultatCode").innerHTML = `<div class="message erreur" style="margin:14px 0 0">${echapper(err.message)}</div>`;
     }
   }
 
